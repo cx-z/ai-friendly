@@ -1,0 +1,34 @@
+version: 1
+
+weights:
+  discoverability: 0.25
+  readability: 0.25
+  type_safety: 0.20
+  documentation: 0.15
+  testability: 0.10
+  safety: 0.05
+
+thresholds:
+  file_lines_warning: 400
+  file_lines_critical: 800
+  function_lines_warning: 50
+  function_lines_critical: 100
+  complexity_warning: 10
+  complexity_critical: 20
+  parameter_count_warning: 5
+  parameter_count_critical: 8
+  nesting_depth_warning: 4
+  nesting_depth_critical: 6
+
+exclude:
+  - "Vendors/**"
+  - "**/*Generated*"
+  - "**/Pods/**"
+  - "**/DerivedData/**"
+  - "**/.build/**"
+
+ab_test:
+  enabled: true
+  extra_patterns: []
+
+custom_checks: []
