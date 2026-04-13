@@ -1,39 +1,24 @@
-from .base import Analyzer
-from .structure import StructureAnalyzer
-from .type_clarity import TypeClarityAnalyzer
-from .documentation import DocumentationAnalyzer
-from .naming import NamingAnalyzer
-from .complexity import ComplexityAnalyzer
-from .dependency import DependencyAnalyzer
-from .test_presence import TestPresenceAnalyzer
-from .safety import SafetyAnalyzer
-from .ab_test import ABTestAnalyzer
-from .ab_config import CustomCheckAnalyzer
+from .base import Analyzer, get_all_analyzers, register_analyzer
 
-ALL_ANALYZERS = [
-    StructureAnalyzer,
-    TypeClarityAnalyzer,
-    DocumentationAnalyzer,
-    NamingAnalyzer,
-    ComplexityAnalyzer,
-    DependencyAnalyzer,
-    TestPresenceAnalyzer,
-    SafetyAnalyzer,
-    ABTestAnalyzer,
-    CustomCheckAnalyzer,
-]
+# Import all analyzer modules to trigger @register_analyzer decorators.
+from . import (  # noqa: F401
+    ab_config,
+    ab_test,
+    complexity,
+    dependency,
+    documentation,
+    naming,
+    safety,
+    structure,
+    test_presence,
+    type_clarity,
+)
+
+ALL_ANALYZERS = get_all_analyzers()
 
 __all__ = [
     "Analyzer",
+    "register_analyzer",
+    "get_all_analyzers",
     "ALL_ANALYZERS",
-    "StructureAnalyzer",
-    "TypeClarityAnalyzer",
-    "DocumentationAnalyzer",
-    "NamingAnalyzer",
-    "ComplexityAnalyzer",
-    "DependencyAnalyzer",
-    "TestPresenceAnalyzer",
-    "SafetyAnalyzer",
-    "ABTestAnalyzer",
-    "CustomCheckAnalyzer",
 ]

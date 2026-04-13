@@ -6,7 +6,7 @@ import re
 from typing import TYPE_CHECKING, List, Tuple
 
 from ..models import CheckScore, Finding, Severity
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config, CustomCheck
@@ -78,6 +78,7 @@ def _process_check(
     return findings, documented, total
 
 
+@register_analyzer
 class CustomCheckAnalyzer(Analyzer):
     """Runs user-defined custom checks from config.custom_checks.
 

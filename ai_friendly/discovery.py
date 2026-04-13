@@ -31,6 +31,8 @@ LANGUAGE_EXTENSIONS: Dict[str, str] = {
 
 DOC_QUARTET = ("interface.md", "workflow.md", "domain.md", "rule.md")
 
+_TEST_DIR_NAMES = frozenset(("tests", "test", "specs", "spec", "unittests"))
+
 
 def _should_exclude(rel_path: str, patterns: List[str]) -> bool:
     for pat in patterns:
@@ -44,9 +46,9 @@ def _detect_language(path: str) -> Optional[str]:
     return LANGUAGE_EXTENSIONS.get(ext.lower())
 
 
-def scan_module_metadata(root: str, config: Config) -> ModuleMetadata:
-    """Scan the root directory for module-level metadata files."""
-    entries = set()
+def _scan_root_metadata(root: str) -> Tuple[bool, bool, bool, bool, Dict[str, bool]]:
+    """Scan root directory for metadata files (no os.walk needed)."""
+    entries: set = set()
     try:
         entries = {e.lower() for e in os.listdir(root)}
     except OSError:
@@ -68,47 +70,22 @@ def scan_module_metadata(root: str, config: Config) -> ModuleMetadata:
     for doc_name in DOC_QUARTET:
         quartet[doc_name] = doc_name.lower() in docs_entries
 
-    test_dirs: List[str] = []
-    for dirpath, dirnames, _ in os.walk(root):
-        rel = os.path.relpath(dirpath, root)
-        if _should_exclude(rel, config.exclude):
-            dirnames.clear()
-            continue
-        basename = os.path.basename(dirpath).lower()
-        if basename in ("tests", "test", "specs", "spec", "unittests"):
-            test_dirs.append(os.path.relpath(dirpath, root))
-
-    lang_counts: Dict[str, int] = {}
-    for dirpath, dirnames, filenames in os.walk(root):
-        rel = os.path.relpath(dirpath, root)
-        if _should_exclude(rel, config.exclude):
-            dirnames.clear()
-            continue
-        for fname in filenames:
-            lang = _detect_language(fname)
-            if lang:
-                lang_counts[lang] = lang_counts.get(lang, 0) + 1
-
-    return ModuleMetadata(
-        root_path=root,
-        has_claude_md=has_claude,
-        has_agents_md=has_agents,
-        has_readme=has_readme,
-        has_podspec=has_podspec,
-        doc_quartet=quartet,
-        test_directories=test_dirs,
-        languages=lang_counts,
-    )
+    return has_claude, has_agents, has_readme, has_podspec, quartet
 
 
-def collect_files(
-    root: str, config: Config, languages: Optional[List[str]] = None
-) -> Tuple[List[FileInfo], Dict[str, float]]:
-    """Walk the directory tree and collect source files with metadata.
+def scan_directory(
+    root: str,
+    config: Config,
+    languages: Optional[List[str]] = None,
+) -> Tuple[ModuleMetadata, List[FileInfo], Dict[str, float]]:
+    """Walk the directory tree once and return metadata, files, and language distribution.
 
-    Returns (file_list, language_distribution) where language_distribution
-    maps language names to their fraction of total files.
+    This replaces the previous separate scan_module_metadata + collect_files
+    calls, avoiding redundant traversals of the same tree.
     """
+    has_claude, has_agents, has_readme, has_podspec, quartet = _scan_root_metadata(root)
+
+    test_dirs: List[str] = []
     files: List[FileInfo] = []
     lang_counts: Dict[str, int] = {}
 
@@ -117,6 +94,9 @@ def collect_files(
         if _should_exclude(rel_dir, config.exclude):
             dirnames.clear()
             continue
+
+        if os.path.basename(dirpath).lower() in _TEST_DIR_NAMES:
+            test_dirs.append(rel_dir)
 
         for fname in filenames:
             full_path = os.path.join(dirpath, fname)
@@ -128,6 +108,9 @@ def collect_files(
             lang = _detect_language(fname)
             if lang is None:
                 continue
+
+            lang_counts[lang] = lang_counts.get(lang, 0) + 1
+
             if languages and lang not in languages:
                 continue
 
@@ -145,8 +128,39 @@ def collect_files(
                 line_count=line_count,
                 content=content,
             ))
-            lang_counts[lang] = lang_counts.get(lang, 0) + 1
 
     total = sum(lang_counts.values()) or 1
     lang_dist = {lang: count / total for lang, count in lang_counts.items()}
+
+    metadata = ModuleMetadata(
+        root_path=root,
+        has_claude_md=has_claude,
+        has_agents_md=has_agents,
+        has_readme=has_readme,
+        has_podspec=has_podspec,
+        doc_quartet=quartet,
+        test_directories=test_dirs,
+        languages=lang_counts,
+    )
+
+    return metadata, files, lang_dist
+
+
+def scan_module_metadata(root: str, config: Config) -> ModuleMetadata:
+    """Scan the root directory for module-level metadata files.
+
+    Kept for backward compatibility; prefer scan_directory() for new code.
+    """
+    metadata, _, _ = scan_directory(root, config)
+    return metadata
+
+
+def collect_files(
+    root: str, config: Config, languages: Optional[List[str]] = None
+) -> Tuple[List[FileInfo], Dict[str, float]]:
+    """Walk the directory tree and collect source files with metadata.
+
+    Kept for backward compatibility; prefer scan_directory() for new code.
+    """
+    _, files, lang_dist = scan_directory(root, config, languages)
     return files, lang_dist

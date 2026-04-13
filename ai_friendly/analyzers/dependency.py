@@ -7,7 +7,7 @@ import re
 from typing import TYPE_CHECKING, List, Tuple
 
 from ..models import CheckScore, Finding, Severity
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config
@@ -17,6 +17,7 @@ _PODSPEC_DEP = re.compile(r"\.dependency\s+['\"]([^'\"]+)['\"](?:\s*,\s*['\"]([^
 _PODFILE_POD = re.compile(r"pod\s+['\"]([^'\"]+)['\"](?:\s*,\s*['\"]([^'\"]*)['\"])?")
 
 
+@register_analyzer
 class DependencyAnalyzer(Analyzer):
     def analyze(
         self,

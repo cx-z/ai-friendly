@@ -6,13 +6,14 @@ from typing import TYPE_CHECKING, List, Tuple
 
 from ..models import CheckScore, Finding, Severity
 from ..parsers import get_parser
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config
     from ..models import FileInfo, ModuleMetadata
 
 
+@register_analyzer
 class DocumentationAnalyzer(Analyzer):
     def analyze(
         self,
@@ -22,7 +23,7 @@ class DocumentationAnalyzer(Analyzer):
     ) -> Tuple[List[Finding], List[CheckScore]]:
         findings: List[Finding] = []
 
-        # Check 1.1: CLAUDE.md / AGENTS.md presence
+        # Check 1.1: CLAUDE.md presence
         claude_score = 1.0 if metadata.has_claude_md else 0.0
         if not metadata.has_claude_md:
             findings.append(Finding(
@@ -36,6 +37,9 @@ class DocumentationAnalyzer(Analyzer):
                 suggestion="Create CLAUDE.md with module overview, key classes, and conventions",
                 category="discoverability",
             ))
+
+        # Check 1.2: AGENTS.md presence (scored independently)
+        agents_score = 1.0 if metadata.has_agents_md else (0.5 if not metadata.has_claude_md else 0.0)
         if not metadata.has_agents_md and metadata.has_claude_md:
             findings.append(Finding(
                 check_id="discoverability.agents_md",
@@ -135,6 +139,8 @@ class DocumentationAnalyzer(Analyzer):
         scores = [
             CheckScore("discoverability.claude_md", claude_score, "discoverability",
                         "CLAUDE.md " + ("present" if metadata.has_claude_md else "missing")),
+            CheckScore("discoverability.agents_md", agents_score, "discoverability",
+                        "AGENTS.md " + ("present" if metadata.has_agents_md else "missing")),
             CheckScore("discoverability.doc_quartet", quartet_score, "discoverability",
                         f"{present}/{total_quartet} documentation files present"),
             CheckScore("discoverability.readme", readme_score, "discoverability",

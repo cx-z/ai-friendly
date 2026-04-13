@@ -13,8 +13,9 @@ from typing import List, Optional
 from . import __version__
 from .analyzers import ALL_ANALYZERS
 from .baseline import compute_delta, load_baseline
+from .ci import evaluate_gates
 from .config import load_config
-from .discovery import collect_files, scan_module_metadata
+from .discovery import scan_directory
 from .models import CheckScore, Finding, Report
 from .report import generate_json, generate_markdown
 from .scoring import aggregate_scores
@@ -35,8 +36,7 @@ def run_analysis(
     if config_path is None and os.path.isfile(auto_config):
         config = load_config(auto_config)
 
-    metadata = scan_module_metadata(target_path, config)
-    files, lang_dist = collect_files(target_path, config, languages)
+    metadata, files, lang_dist = scan_directory(target_path, config, languages)
 
     all_findings: List[Finding] = []
     all_scores: List[CheckScore] = []
@@ -144,6 +144,12 @@ def main() -> None:
         help="Minimum passing score (CI mode: fail if below this)",
     )
     parser.add_argument(
+        "--max-score-drop",
+        type=float,
+        default=None,
+        help="Maximum allowed score drop from baseline (CI mode)",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -170,17 +176,15 @@ def main() -> None:
     print(f"\nCompleted in {elapsed:.1f}s | Score: {report.overall_score:.0f}/100 (Grade {report.grade.value})", file=sys.stderr)
 
     if args.ci:
-        critical_count = sum(1 for f in report.findings if f.severity.value == "critical")
-        if critical_count > 0:
-            print(f"CI FAIL: {critical_count} critical finding(s)", file=sys.stderr)
+        passed, message = evaluate_gates(
+            report,
+            block_on_critical=True,
+            min_score=args.threshold,
+            max_score_drop=args.max_score_drop,
+        )
+        print(f"CI {'PASS' if passed else 'FAIL'}: {message}", file=sys.stderr)
+        if not passed:
             sys.exit(1)
-        if args.threshold and report.overall_score < args.threshold:
-            print(
-                f"CI FAIL: score {report.overall_score:.0f} below threshold {args.threshold:.0f}",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        print("CI PASS", file=sys.stderr)
 
 
 if __name__ == "__main__":

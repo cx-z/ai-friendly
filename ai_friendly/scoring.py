@@ -10,6 +10,7 @@ from .models import CategoryScore, CheckScore, Grade
 CATEGORY_CHECK_MAP: Dict[str, List[str]] = {
     "discoverability": [
         "discoverability.claude_md",
+        "discoverability.agents_md",
         "discoverability.doc_quartet",
         "discoverability.readme",
         "discoverability.ab_test_docs",

@@ -11,7 +11,7 @@ import re
 from typing import TYPE_CHECKING, List, Set, Tuple
 
 from ..models import CheckScore, Finding, Severity
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config
@@ -62,6 +62,7 @@ def _has_doc_comment(content: str, match_start: int) -> bool:
     return False
 
 
+@register_analyzer
 class ABTestAnalyzer(Analyzer):
     """Detects AB test and feature flag usage across common frameworks
     and checks whether each usage site has documentation explaining the

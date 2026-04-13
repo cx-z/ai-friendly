@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, List, Tuple
 
 from ..models import CheckScore, Finding, Severity
 from ..parsers import get_parser
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config
@@ -28,6 +28,7 @@ _SAFE_MAGIC_CONTEXTS = re.compile(
 )
 
 
+@register_analyzer
 class TypeClarityAnalyzer(Analyzer):
     def analyze(
         self,

@@ -7,7 +7,7 @@ import re
 from typing import TYPE_CHECKING, Dict, List, Set, Tuple
 
 from ..models import CheckScore, Finding, Severity
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config
@@ -41,6 +41,7 @@ def _source_name_for_test(test_path: str) -> str:
     return basename
 
 
+@register_analyzer
 class TestPresenceAnalyzer(Analyzer):
     def analyze(
         self,

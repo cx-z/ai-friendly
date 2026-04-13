@@ -6,7 +6,7 @@ import re
 from typing import TYPE_CHECKING, List, Tuple
 
 from ..models import CheckScore, Finding, Severity
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config
@@ -53,6 +53,7 @@ def _is_short_name(name: str) -> bool:
     )
 
 
+@register_analyzer
 class NamingAnalyzer(Analyzer):
     def analyze(
         self,

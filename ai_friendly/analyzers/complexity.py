@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, List, Tuple
 
 from ..models import CheckScore, Finding, Severity
 from ..parsers import get_parser
-from .base import Analyzer
+from .base import Analyzer, register_analyzer
 
 if TYPE_CHECKING:
     from ..config import Config
@@ -21,6 +21,7 @@ def _threshold_score(value: float, warn: float, crit: float) -> float:
     return 1.0 - (value - warn) / (crit - warn)
 
 
+@register_analyzer
 class ComplexityAnalyzer(Analyzer):
     def analyze(
         self,
