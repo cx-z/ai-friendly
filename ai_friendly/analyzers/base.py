@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, List, Type
 
 if TYPE_CHECKING:
@@ -11,20 +12,21 @@ if TYPE_CHECKING:
 _ANALYZER_REGISTRY: List[Type["Analyzer"]] = []
 
 
-class Analyzer:
+class Analyzer(ABC):
     """Base class for all analyzers.
 
     Each analyzer produces findings (issues) and check scores (0.0-1.0)
     for its associated checks.
     """
 
+    @abstractmethod
     def analyze(
         self,
         files: List["FileInfo"],
         metadata: "ModuleMetadata",
         config: "Config",
     ) -> tuple[List["Finding"], List["CheckScore"]]:
-        raise NotImplementedError
+        ...
 
 
 def register_analyzer(cls: Type[Analyzer]) -> Type[Analyzer]:

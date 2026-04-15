@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 import yaml
+
+VALID_CATEGORIES = frozenset({
+    "discoverability", "readability", "type_safety",
+    "documentation", "testability", "safety",
+})
+
+VALID_SEVERITIES = frozenset({
+    "info", "warning", "medium", "critical", "high",
+})
 
 
 @dataclass
@@ -92,13 +102,34 @@ def load_config(config_path: Optional[str] = None) -> Config:
     if "custom_checks" in raw and isinstance(raw["custom_checks"], list):
         for cc in raw["custom_checks"]:
             if isinstance(cc, dict) and "id" in cc and "pattern" in cc:
+                severity = cc.get("severity", "medium")
+                category = cc.get("category", "discoverability")
+
+                if severity not in VALID_SEVERITIES:
+                    print(
+                        f"Warning: custom_checks '{cc['id']}' has unknown "
+                        f"severity '{severity}', expected one of "
+                        f"{sorted(VALID_SEVERITIES)}. Defaulting to 'medium'.",
+                        file=sys.stderr,
+                    )
+                    severity = "medium"
+
+                if category not in VALID_CATEGORIES:
+                    print(
+                        f"Warning: custom_checks '{cc['id']}' has unknown "
+                        f"category '{category}', expected one of "
+                        f"{sorted(VALID_CATEGORIES)}. Defaulting to 'discoverability'.",
+                        file=sys.stderr,
+                    )
+                    category = "discoverability"
+
                 config.custom_checks.append(CustomCheck(
                     id=cc["id"],
                     pattern=cc["pattern"],
                     require_doc_comment=cc.get("require_doc_comment", False),
-                    severity=cc.get("severity", "medium"),
+                    severity=severity,
                     message=cc.get("message", ""),
-                    category=cc.get("category", "discoverability"),
+                    category=category,
                 ))
 
     return config

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Dict, List, Optional
 
@@ -29,17 +30,19 @@ class FunctionInfo:
 _PARSERS: Dict[str, "LanguageParser"] = {}
 
 
-class LanguageParser:
+class LanguageParser(ABC):
     """Base class for language-specific parsers."""
 
     language: str = ""
 
+    @abstractmethod
     def extract_functions(self, file_info: "FileInfo") -> List[FunctionInfo]:
-        raise NotImplementedError
+        ...
 
+    @abstractmethod
     def count_public_types_without_docs(self, file_info: "FileInfo") -> tuple[int, int]:
         """Returns (types_with_docs, total_public_types)."""
-        raise NotImplementedError
+        ...
 
     def has_force_unwraps(self, file_info: "FileInfo") -> int:
         return 0
@@ -54,3 +57,8 @@ def register_parser(parser: LanguageParser) -> None:
 
 def get_parser(language: str) -> Optional[LanguageParser]:
     return _PARSERS.get(language)
+
+
+def get_supported_languages() -> frozenset[str]:
+    """Return the set of languages that have a registered parser."""
+    return frozenset(_PARSERS.keys())

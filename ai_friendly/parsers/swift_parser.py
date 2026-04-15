@@ -157,7 +157,10 @@ class SwiftParser(LanguageParser):
 
             is_public = access in ("public", "open")
             has_doc = doc_block is not None and len(doc_block.strip()) > 0
-            has_return = return_type is not None and return_type.strip() not in ("", "Void", "()") or return_type is None
+            has_return = (
+                return_type is not None
+                and return_type.strip() not in ("", "Void", "()")
+            )
 
             results.append(FunctionInfo(
                 name=name,

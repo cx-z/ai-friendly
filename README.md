@@ -7,6 +7,10 @@ A static analysis tool that evaluates how effectively AI coding assistants (Curs
 Requires Python 3.9+.
 
 ```bash
+# Install as a CLI tool (recommended)
+pip install .
+
+# Or install dependencies only (without CLI entry point)
 pip install -r requirements.txt
 ```
 
@@ -15,14 +19,17 @@ The only external dependency is `pyyaml`.
 ## Quick Start
 
 ```bash
-# Analyze a folder and print both Markdown + JSON reports to stdout
+# If installed via pip install .
+ai-friendly /path/to/your/code
+
+# Or run as a module
 python3 -m ai_friendly /path/to/your/code
 
 # Human-readable Markdown report only
-python3 -m ai_friendly /path/to/your/code --format human
+ai-friendly /path/to/your/code --format human
 
 # JSON report only
-python3 -m ai_friendly /path/to/your/code --format json
+ai-friendly /path/to/your/code --format json
 ```
 
 ## CLI Reference
@@ -31,7 +38,7 @@ python3 -m ai_friendly /path/to/your/code --format json
 usage: ai-friendly [-h] [--languages [LANG ...]] [--config PATH]
                    [--baseline PATH] [--format {human,json,both}]
                    [--output-dir DIR] [--ci] [--threshold SCORE]
-                   [--version]
+                   [--max-score-drop DROP] [--version]
                    target
 ```
 
@@ -45,6 +52,7 @@ usage: ai-friendly [-h] [--languages [LANG ...]] [--config PATH]
 | `--output-dir` | Directory to write report files to (prints to stdout if omitted) |
 | `--ci` | CI mode: exit non-zero if critical findings exist or score is below threshold |
 | `--threshold` | Minimum passing score for CI mode (e.g. `60`) |
+| `--max-score-drop` | Maximum allowed score drop from baseline in CI mode (e.g. `5`) |
 | `--version` | Print version and exit |
 
 ## Usage Examples
@@ -68,9 +76,14 @@ python3 -m ai_friendly /path/to/module --languages swift objc
 
 ## Supported Languages
 
-Swift, Objective-C, Python, JavaScript, TypeScript, Java, Kotlin, Ruby, Go, Rust, C, C++.
-
 Languages are auto-detected by file extension. You can restrict analysis to specific languages with `--languages`.
+
+| Language | Detection | Analysis Level |
+|---|---|---|
+| Swift, Objective-C | By extension | **Full** — file-level + function-level (length, complexity, parameters, nesting, docstrings, type annotations) |
+| Python, JavaScript, TypeScript, Java, Kotlin, Ruby, Go, Rust, C, C++ | By extension | **File-level only** — file size, naming, magic values, secrets, dependencies (no function-level checks) |
+
+Function-level checks (function length, parameter count, cyclomatic complexity, nesting depth, docstring coverage) require a language parser. Currently parsers exist for Swift and Objective-C. Contributions for other languages are welcome.
 
 ## What It Checks
 

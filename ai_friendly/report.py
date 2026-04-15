@@ -6,6 +6,7 @@ import json
 from typing import Dict, List
 
 from .models import CategoryScore, Finding, Report, Severity
+from .parsers import get_supported_languages
 
 
 def generate_json(report: Report) -> str:
@@ -29,6 +30,17 @@ def generate_markdown(report: Report) -> str:
 
     lines.append(f"> {report.grade.description}")
     lines.append("")
+
+    parsed_langs = get_supported_languages()
+    file_only_langs = sorted(
+        lang for lang in report.languages if lang not in parsed_langs
+    )
+    if file_only_langs:
+        lines.append(
+            f"*Note: {', '.join(l.capitalize() for l in file_only_langs)} "
+            f"— file-level analysis only (no function-level parser available).*"
+        )
+        lines.append("")
 
     lines.append("## Category Scores")
     lines.append("")
